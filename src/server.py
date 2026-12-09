@@ -10,7 +10,7 @@ from flwr.serverapp.strategy import FedAvg
 # from flwr.server import ServerConfig, ServerAppComponents
 # from flwr.common import ndarrays_to_parameters
 import numpy as np
-from utils import (
+from src.utils import (
     SimpleModel,
     # get_weights,
     # device
@@ -62,11 +62,13 @@ def main(
     arrays           = ArrayRecord(torch_state_dict=torch_state_dict)
 
     #definição da strategy
-    strategy = FedAvgRandomSelect(
-        min_train_nodes=3,
-        fraction_train=1.0,
-        min_available_nodes=3,
-    )
+    # strategy = FedAvgRandomSelect(
+    #     min_train_nodes=3,
+    #     fraction_train=1.0,
+    #     min_available_nodes=3,
+    # )
+
+    strategy = FedAvg(fraction_train=1.0)
 
     train_config = ConfigRecord({
         'num_epochs' : 3

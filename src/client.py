@@ -1,5 +1,5 @@
-from logging import INFO
-from flwr.common.logger import log
+# from logging import INFO
+# from flwr.common.logger import log
 # from flwr.client import Client, ClientApp, NumPyClient
 from flwr.clientapp import ClientApp
 from flwr.app import (
@@ -9,8 +9,8 @@ from flwr.app import (
     RecordDict,
     Context
 )
-from dataset import load_data
-from utils import (
+from src.dataset import load_data
+from src.utils import (
     SimpleModel,
     train_model,
     evaluate_model,

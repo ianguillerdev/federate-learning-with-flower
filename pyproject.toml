@@ -1,8 +1,7 @@
 [project]
 name = "intro-fd-with-flower"
 version = "0.1.0"
-description = "implementação básica de um algoritmo de aprendizado federado,
-               realizando também testes de seleção de clientes."
+description = "implementação básica de um algoritmo de aprendizado federado, realizando também testes de seleção de clientes."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -24,3 +23,10 @@ dev = [
     "jupyterlab>=4.6.6",
     "ray>=2.60.1",
 ]
+
+[tool.flwr.app]
+publisher = "ianguilhermedev"
+
+[tool.flwr.app.components]
+serverapp = "src.server:app"
+clientapp = "src.client:app"
