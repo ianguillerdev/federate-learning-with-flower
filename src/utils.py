@@ -73,8 +73,10 @@ def train_model(model, trainloader, num_epochs):
     optimizer = optim.SGD(model.parameters(), lr=0.01, momentum=0.9)
 
     model.train()
+
+    
     for epoch in range(num_epochs):
-        running_loss = 0.0
+        total_loss = 0.0
         for batch in trainloader:
             inputs = batch['image'].to(device)
             labels = batch['label'].to(device)
@@ -82,9 +84,14 @@ def train_model(model, trainloader, num_epochs):
             optimizer.zero_grad()
             outputs = model(inputs)
             loss = criterion(outputs, labels)
+
             loss.backward()
             optimizer.step()
-            running_loss += loss.item()
+            total_loss += loss.item()
+
+        avg_loss = total_loss / len(trainloader)
+
+    return avg_loss
 
 
 def evaluate_model(model, testloader):
@@ -109,9 +116,9 @@ def evaluate_model(model, testloader):
             total_loss += loss.item()
 
     accuracy = correct / total
-    average_loss = total_loss / len(testloader)
+    avg_loss = total_loss / len(testloader)
 
-    return average_loss, accuracy
+    return avg_loss, accuracy
 
 
 def include_digits(dataset, included_digits):

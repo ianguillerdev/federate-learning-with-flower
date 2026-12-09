@@ -1,34 +1,24 @@
 from flwr.app import (
+    ArrayRecord,
+    ConfigRecord,
     RecordDict,
-    MessageType
+    MessageType,
+    Context
 )
-from flwr.common import ndarrays_to_parameters
-from flwr.server import ServerConfig, ServerApp, ServerAppComponents
+from flwr.serverapp import Grid, ServerApp
 from flwr.serverapp.strategy import FedAvg
+# from flwr.server import ServerConfig, ServerAppComponents
+# from flwr.common import ndarrays_to_parameters
 import numpy as np
-from utils import (
+from src.utils import (
     SimpleModel,
-    get_weights,
-    device
+    # get_weights,
+    # device
 )
 from logging import log, INFO
 
-
-def fit_config(server_round):
-    config_dict = {
-        'local_epochs' : 2 if server_round < 3 else 5
-    }
-    return config_dict
-
-net = SimpleModel().to(device)
-params = ndarrays_to_parameters(get_weights(net)) #parametros iniciais
-
 # Modificando método de seleção de clientes herdando a classe FedAvg
 class FedAvgRandomSelect(FedAvg):
-
-    def __init__(self, fraction_train = 1, fraction_evaluate = 1, min_train_nodes = 2, min_evaluate_nodes = 2, min_available_nodes = 2, weighted_by_key = "num-examples", arrayrecord_key = "arrays", configrecord_key = "config", train_metrics_aggr_fn = None, evaluate_metrics_aggr_fn = None):
-        super().__init__(fraction_train, fraction_evaluate, min_train_nodes, min_evaluate_nodes, min_available_nodes, weighted_by_key, arrayrecord_key, configrecord_key, train_metrics_aggr_fn, evaluate_metrics_aggr_fn)()
-
 
     #prepara o proximo round de treino -> seleção dos clientes
     def configure_train(self, server_round, arrays, config, grid):
@@ -42,7 +32,7 @@ class FedAvgRandomSelect(FedAvg):
             sample_clients = self.min_train_nodes
 
         all_ids  = list(grid.get_node_ids())
-        node_ids = np.random.choice(all_ids, sample_clients) #lista com os idxs do clientes selecionados
+        node_ids = np.random.choice(all_ids, sample_clients, replace=False) #lista com os idxs do clientes selecionados
 
         #criando RecordDict -> um dicionário especializado do flower
         record = RecordDict({
@@ -56,23 +46,71 @@ class FedAvgRandomSelect(FedAvg):
             message_type=MessageType.TRAIN 
         )
 
-#TODO: adicionar DP
-def server_fn(context):
 
-    strategy = FedAvgRandomSelect(
-        min_train_nodes=3,        #fração de treino
-        fraction_train=1.0,    #fração de  
-        min_available_nodes=3
-    )
-    config = ServerConfig(
-        num_rounds=3
+#criando objeto do servidor 
+app = ServerApp()
+
+@app.main()
+def main(
+    grid: Grid,
+    context: Context
+) -> None:
+
+    #definindo o modelo global novo
+    global_model     = SimpleModel()
+    torch_state_dict = global_model.state_dict()
+    arrays           = ArrayRecord(torch_state_dict=torch_state_dict)
+
+    #definição da strategy
+    # strategy = FedAvgRandomSelect(
+    #     min_train_nodes=3,
+    #     fraction_train=1.0,
+    #     min_available_nodes=3,
+    # )
+
+    strategy = FedAvg(fraction_train=1.0)
+
+    train_config = ConfigRecord({
+        'num_epochs' : 3
+
+    })
+
+    #inicialização do clico de treinamento federado
+    result = strategy.start(
+        grid=grid,
+        initial_arrays=arrays,
+        train_config=train_config
     )
 
-    return ServerAppComponents(
-        strategy=strategy,
-        config=config
-    )
+    log(INFO, f'RESULTADOS DO TREINAMENTO FEDERADO:\n {result}\n')
 
-server = ServerApp(
-    server_fn=server_fn
-)
+# -> IMPLEMENTAÇÃO ANTIGA
+
+# def fit_config(server_round):
+#     config_dict = {
+#         'local_epochs' : 2 if server_round < 3 else 5
+#     }
+#     return config_dict
+
+# net = SimpleModel().to(device)
+# params = ndarrays_to_parameters(get_weights(net)) #parametros iniciais
+
+# def server_fn(context):
+
+#     strategy = FedAvgRandomSelect(
+#         min_train_nodes=3,        #fração de treino
+#         fraction_train=1.0,    #fração de  
+#         min_available_nodes=3
+#     )
+#     config = ServerConfig(
+#         num_rounds=3
+#     )
+
+#     return ServerAppComponents(
+#         strategy=strategy,
+#         config=config
+#     )
+
+# server = ServerApp(
+#     server_fn=server_fn
+# )
