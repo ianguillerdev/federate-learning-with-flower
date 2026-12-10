@@ -45,9 +45,7 @@ def train(
     )
 
     #salvar parametros e métricas do modelo
-    arrays = ArrayRecord({
-        'arrays' : model.state_dict()
-    })
+    arrays = ArrayRecord(model.state_dict())
 
     metrics = MetricRecord({
         'train_loss'  : train_loss,

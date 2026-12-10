@@ -9,13 +9,13 @@ from flwr.serverapp import Grid, ServerApp
 from flwr.serverapp.strategy import FedAvg
 # from flwr.server import ServerConfig, ServerAppComponents
 # from flwr.common import ndarrays_to_parameters
-import numpy as np
 from src.utils import (
     SimpleModel,
     # get_weights,
     # device
 )
 from logging import log, INFO
+import random
 
 # Modificando método de seleção de clientes herdando a classe FedAvg
 class FedAvgRandomSelect(FedAvg):
@@ -23,7 +23,8 @@ class FedAvgRandomSelect(FedAvg):
     #prepara o proximo round de treino -> seleção dos clientes
     def configure_train(self, server_round, arrays, config, grid):
 
-        sample_clients = int(self.fraction_train * int(len(list(grid.get_node_ids())))) #descobrindo numero de clientes disponíveis
+        avaliable_clients = list(grid.get_node_ids())
+        sample_clients = int(self.fraction_train * int(len(avaliable_clients))) #descobrindo numero de clientes disponíveis
         if sample_clients < self.min_train_nodes:
             log(INFO,
                 'sample_clints=%s é menor que o mínimo de clientes padrão para o treino (%s)\nsample_clients atualizado para %s',
@@ -31,8 +32,21 @@ class FedAvgRandomSelect(FedAvg):
             )
             sample_clients = self.min_train_nodes
 
-        all_ids  = list(grid.get_node_ids())
-        node_ids = np.random.choice(all_ids, sample_clients, replace=False) #lista com os idxs do clientes selecionados
+        log(INFO,
+            'CLIENTES DISPONÍVEIS: %s\nSAMPLE: %s\nMIN_AVB_NODES: %s\nMIN_TRAIN_NODES: %s\n',
+            len(avaliable_clients),
+            sample_clients,
+            self.min_available_nodes,
+            self.min_train_nodes
+        )
+   
+        node_ids = random.sample(
+            population=avaliable_clients,
+            k         =sample_clients
+        ) #lista com os idxs do clientes selecionados
+
+        #Colocando server_round como requerido pela documentação oficial
+        config['server-round'] = server_round
 
         #criando RecordDict -> um dicionário especializado do flower
         record = RecordDict({
@@ -45,7 +59,6 @@ class FedAvgRandomSelect(FedAvg):
             node_ids=node_ids,
             message_type=MessageType.TRAIN 
         )
-
 
 #criando objeto do servidor 
 app = ServerApp()
@@ -68,7 +81,10 @@ def main(
     #     min_available_nodes=3,
     # )
 
-    strategy = FedAvg(fraction_train=1.0)
+    strategy = FedAvgRandomSelect(
+        fraction_train=0.5,
+        min_train_nodes=3
+    )
 
     train_config = ConfigRecord({
         'num_epochs' : 3
