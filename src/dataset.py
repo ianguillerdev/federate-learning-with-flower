@@ -7,7 +7,7 @@ def load_data(partition_id): #id da partição
 
     partitioner = IidPartitioner(num_partitions=10)
     fds = FederatedDataset(
-        dataset='mnist',
+        dataset='ylecun/mnist',
         partitioners={'train': partitioner}
     )
 
