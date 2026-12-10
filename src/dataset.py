@@ -1,7 +1,7 @@
 from flwr_datasets import FederatedDataset
 from flwr_datasets.partitioner import IidPartitioner
 from torch.utils.data import DataLoader
-from utils import normalize
+from src.utils import normalize
 
 def load_data(partition_id): #id da partição
 
