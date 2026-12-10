@@ -19,12 +19,13 @@ class InfoFilter(logging.Filter):
 console_handler.setLevel(INFO)
 console_handler.addFilter(InfoFilter())
 
-transform = transforms.Compose(
-    [transforms.ToTensor(), transforms.Normalize((0.5,), (0.5,))]
-)
+transform = transforms.Compose([
+    transforms.ToTensor(),
+    transforms.Normalize((0.5,), (0.5,))
+])
 
 def normalize(batch):
-    batch["image"] = [transforms(img) for img in batch["image"]]
+    batch["image"] = [transform(img) for img in batch["image"]]
     return batch
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
